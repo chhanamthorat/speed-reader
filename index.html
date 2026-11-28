@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111214">
+  <title>Still — Speed reader</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="engine.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><div><h1>still<span>.</span></h1><p>Less eye movement. More reading.</p></div><span class="local-label">LOCAL READER</span></header>
+    <section class="reader" aria-label="Reading player">
+      <div class="stage-header"><span id="status" role="status">Ready when you are</span><span id="frame-mode">Single word</span></div>
+      <div id="stage" class="stage"><div class="guide top"></div><div id="frame" class="frame"></div><div class="guide bottom"></div></div>
+      <p id="context" class="context">Load your text below to begin.</p>
+      <div class="progress"><div id="progress-fill"></div></div>
+      <div class="transport">
+        <span id="progress-label">0 / 0 words</span>
+        <div class="buttons"><button id="restart" title="Restart reading" aria-label="Restart reading">Restart</button><button id="previous" title="Previous frame (Left arrow)" aria-label="Previous frame">Prev</button><button id="play" class="primary" disabled>Play</button><button id="next" title="Next frame (Right arrow)" aria-label="Next frame">Next</button></div>
+        <span id="remaining">0s left</span>
+      </div>
+    </section>
+    <section class="settings" aria-label="Reading settings">
+      <div class="speed-setting"><label for="speed">Reading speed <output id="speed-value" for="speed">300 WPM</output></label><input id="speed" type="range" min="100" max="900" step="25" value="300"><div class="range-labels"><span>100</span><span>900</span></div></div>
+      <div><label for="mode">Display mode</label><select id="mode"><option value="auto" selected>Automatic</option><option value="single">Single word</option><option value="2">2 words</option><option value="3">3 words</option><option value="4">4 words</option><option value="line">Full line</option></select></div>
+      <div><label for="font-size">Text size</label><select id="font-size"><option value="28">Small</option><option value="36" selected>Medium</option><option value="44">Large</option></select></div>
+      <label class="checkbox"><input type="checkbox" id="pauses" checked> Punctuation pauses</label>
+    </section>
+    <section class="input-section">
+      <div class="input-heading"><label for="text">Your text</label><div><button id="sample" class="text-button">Try a sample</button><button id="clear" class="text-button">Clear</button></div></div>
+      <textarea id="text" placeholder="Paste a paragraph, an article, or a little something you want to read…" spellcheck="false"></textarea>
+      <div class="input-footer"><span id="word-count">0 words · stays in your browser</span><button id="load" class="primary">Load text</button></div>
+    </section>
+    <footer><span>Space to play / pause · Left / right to step · Esc to pause</span><details><summary>How it works</summary><p>Automatic mode breaks text around punctuation and likely formulas, keeping equations in their own frames. Longer clauses are capped at eight words. Each phrase keeps a red character near its center on the fixed guide. Simple sentences can use single words or pairs. Full-line display is available manually. Speed is a target; adaptive timing and punctuation pauses make actual playback slower. Your text is never uploaded or saved.</p></details></footer>
+  </main>
+</body>
+</html>
