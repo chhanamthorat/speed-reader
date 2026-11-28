@@ -4,14 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111214">
+  <meta name="description" content="A simple speed reader for text, PDF, EPUB, and Word documents. Read offline and resume your last sentence.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Still">
   <title>Still — Speed reader</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <script src="engine.js" defer></script>
+  <script src="storage.js" defer></script>
+  <script src="vendor/fflate/umd/index.js" defer></script>
+  <script src="importer.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="pwa.js" defer></script>
 </head>
 <body>
   <main>
-    <header><div><h1>still<span>.</span></h1><p>Less eye movement. More reading.</p></div><span class="local-label">LOCAL READER</span></header>
+    <header><div><h1>still<span>.</span></h1><p>Less eye movement. More reading.</p></div><div class="app-actions"><span class="local-label">SPEED READER</span><button id="install-app" class="text-button" hidden>Install app</button></div></header>
+    <div class="pwa-status"><span id="pwa-status" role="status" aria-live="polite">Preparing offline reading…</span><button id="update-app" class="text-button" hidden>Update app</button></div>
     <section class="reader" aria-label="Reading player">
       <div class="stage-header"><span id="status" role="status">Ready when you are</span><span id="frame-mode">Single word</span></div>
       <div id="stage" class="stage"><div class="guide top"></div><div id="frame" class="frame"></div><div class="guide bottom"></div></div>
@@ -19,7 +31,12 @@
       <div class="progress"><div id="progress-fill"></div></div>
       <div class="transport">
         <span id="progress-label">0 / 0 words</span>
-        <div class="buttons"><button id="restart" title="Restart reading" aria-label="Restart reading">Restart</button><button id="previous" title="Previous frame (Left arrow)" aria-label="Previous frame">Prev</button><button id="play" class="primary" disabled>Play</button><button id="next" title="Next frame (Right arrow)" aria-label="Next frame">Next</button></div>
+        <div class="buttons">
+          <button id="restart" title="Restart reading" aria-label="Restart reading"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2.4 8.2M3 4v6h6"/></svg></button>
+          <button id="previous" title="Previous frame (Left arrow)" aria-label="Previous frame"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M5 5h2v14H5zM18 5v14L8 12z"/></svg></button>
+          <button id="play" class="primary" title="Play (Space)" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path id="play-icon" d="M8 5v14l11-7z"/></svg></button>
+          <button id="next" title="Next frame (Right arrow)" aria-label="Next frame"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M17 5h2v14h-2zM6 5l10 7-10 7z"/></svg></button>
+        </div>
         <span id="remaining">0s left</span>
       </div>
     </section>
@@ -29,12 +46,16 @@
       <div><label for="font-size">Text size</label><select id="font-size"><option value="28">Small</option><option value="36" selected>Medium</option><option value="44">Large</option></select></div>
       <label class="checkbox"><input type="checkbox" id="pauses" checked> Punctuation pauses</label>
     </section>
-    <section class="input-section">
-      <div class="input-heading"><label for="text">Your text</label><div><button id="sample" class="text-button">Try a sample</button><button id="clear" class="text-button">Clear</button></div></div>
+    <section class="input-section" id="input-section">
+      <div class="input-heading"><label for="text">Your text</label><div><button id="import" class="text-button" title="Import PDF, EPUB, DOC, or DOCX">Import file</button><button id="cancel-import" class="text-button" hidden>Cancel import</button><button id="sample" class="text-button">Try a sample</button><button id="clear" class="text-button">Clear</button></div></div>
+      <input id="file" type="file" accept=".pdf,.epub,.doc,.docx,application/pdf,application/epub+zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden aria-label="Choose PDF, EPUB, DOC, or DOCX">
+      <p id="import-status" class="import-status" role="status" aria-live="polite">PDF, EPUB, DOC, or DOCX · processed on your device</p>
+      <p id="resume-status" class="import-status" role="status" aria-live="polite">Text and progress are saved on this device. Clear removes the saved reading.</p>
       <textarea id="text" placeholder="Paste a paragraph, an article, or a little something you want to read…" spellcheck="false"></textarea>
       <div class="input-footer"><span id="word-count">0 words · stays in your browser</span><button id="load" class="primary">Load text</button></div>
     </section>
-    <footer><span>Space to play / pause · Left / right to step · Esc to pause</span><details><summary>How it works</summary><p>Automatic mode breaks text around punctuation and likely formulas, keeping equations in their own frames. Longer clauses are capped at eight words. Each phrase keeps a red character near its center on the fixed guide. Simple sentences can use single words or pairs. Full-line display is available manually. Speed is a target; adaptive timing and punctuation pauses make actual playback slower. Your text is never uploaded or saved.</p></details></footer>
+    <footer><span>Space to play / pause · Left / right to step · Esc to pause</span><details><summary>How it works</summary><p>Automatic mode breaks text around punctuation and likely formulas, keeping equations in their own frames. Longer clauses are capped at eight words. Each phrase keeps a red character near its center on the fixed guide. Simple sentences can use single words or pairs. Full-line display is available manually. Speed is a target; adaptive timing and punctuation pauses make actual playback slower. Your latest loaded text and reading progress are saved only in this browser. Reopening restores the last visited sentence, paused. Clear removes the saved reading.</p></details></footer>
+    <details class="install-help"><summary>Install on your phone</summary><p>Android: open Still in Chrome, then use <strong>Install app</strong> or the browser menu’s <strong>Add to Home screen</strong> option. iPhone/iPad: open Still in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> and enable <strong>Open as Web App</strong> if shown. Wait for “Ready for offline reading” before going offline.</p></details>
   </main>
 </body>
 </html>

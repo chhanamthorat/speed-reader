@@ -69,7 +69,7 @@ const ReaderEngine = (() => {
         // A chunk should not straddle a natural clause pause.
         if (!line) for (let j = i; j < stop - 1; j++) if (clauseEnd(tokens[j].text)) { stop = j + 1; break; }
         const words = tokens.slice(i, stop);
-        frames.push({ text: words.map(t => t.text).join(' '), words: words.length, start: i, end: stop, context, line, paragraphEnd: words.at(-1).paragraphEnd, sentenceEnd: words.at(-1).sentenceEnd });
+        frames.push({ text: words.map(t => t.text).join(' '), words: words.length, start: i, end: stop, sentenceStart: start, context, line, paragraphEnd: words.at(-1).paragraphEnd, sentenceEnd: words.at(-1).sentenceEnd });
         i = stop;
       }
       start = end + 1;
